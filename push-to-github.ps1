@@ -1,6 +1,6 @@
 ﻿# 一键把测试记录推到 GitHub
 # 前提：已在 GitHub 网页上创建空仓库 LabFlow-Test-Records（不要勾 README）
-# 用法：右键“使用 PowerShell 运行”，或
+# 用法：
 #   powershell -ExecutionPolicy Bypass -File .\push-to-github.ps1
 
 param(
@@ -25,27 +25,40 @@ try {
 } finally {
     [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)
 }
-if ([string]::IsNullOrWhiteSpace($plain)) { throw "没有输入 token" }
+$plain = $plain.Trim()
+if ([string]::IsNullOrWhiteSpace($plain)) { throw "没有输入 token（粘贴后按一次回车）" }
 
-# 用带 token 的地址推送，推完立刻把 remote 改回干净地址，避免 token 留在配置里
 $pushUrl = "https://$($User):$($plain)@github.com/$User/$Repo.git"
 
-& git remote remove origin 2>$null
-& git remote add origin $remoteUrl
+# 配置 remote：已存在就改地址，不存在就新增（不要用 git remote remove，仓库没有 origin 时会报错中断）
+$remotes = @(& git remote 2>$null)
+if ($remotes -contains "origin") {
+    & git remote set-url origin $remoteUrl
+    Write-Host "已更新 remote origin" -ForegroundColor DarkGray
+} else {
+    & git remote add origin $remoteUrl
+    Write-Host "已添加 remote origin" -ForegroundColor DarkGray
+}
 & git branch -M main
+if ($LASTEXITCODE -ne 0) { throw "切换 main 分支失败" }
 
 Write-Host "`n开始推送 ...`n" -ForegroundColor Cyan
+$ErrorActionPreference = "Continue"
 & git push $pushUrl main
 $code = $LASTEXITCODE
+$ErrorActionPreference = "Stop"
 
-& git remote set-url origin $remoteUrl
+# 无论成功失败，都把带 token 的地址从配置里去掉
+& git remote set-url origin $remoteUrl 2>$null
 
 if ($code -eq 0) {
     Write-Host "`n推送成功：$remoteUrl" -ForegroundColor Green
-    Write-Host "博客里的链接可以直接用了。" -ForegroundColor Green
+    Write-Host "现在去 https://github.com/settings/tokens 删掉这个 token（一次一用）。" -ForegroundColor Yellow
 } else {
-    Write-Host "`n推送失败（退出码 $code）。常见原因：" -ForegroundColor Red
-    Write-Host "  1. 仓库还没在 GitHub 上创建" -ForegroundColor Yellow
-    Write-Host "  2. token 没有 repo 权限或已过期" -ForegroundColor Yellow
-    Write-Host "  3. 网络连不上 github.com（需要代理/VPN）" -ForegroundColor Yellow
+    Write-Host "`n推送失败（退出码 $code），常见原因：" -ForegroundColor Red
+    Write-Host "  1. 仓库还没在 GitHub 上创建 —— 先去 https://github.com/new 建 LabFlow-Test-Records" -ForegroundColor Yellow
+    Write-Host "  2. token 没有 repo 权限或已过期 —— 重新生成，勾选 repo" -ForegroundColor Yellow
+    Write-Host "  3. 网络连不上 github.com —— 浏览器能打开 GitHub 再试" -ForegroundColor Yellow
 }
+Write-Host ""
+Read-Host "按回车关闭"
