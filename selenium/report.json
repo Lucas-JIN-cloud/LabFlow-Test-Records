@@ -1,0 +1,20 @@
+{
+  "base_url": "http://127.0.0.1:3100",
+  "total": 9,
+  "passed": 9,
+  "failed": 0,
+  "errors": 0,
+  "failure_names": [],
+  "error_names": [],
+  "screenshots": [
+    "01-login.png",
+    "02-student-workbench.png",
+    "03-device-list.png",
+    "04-search.png",
+    "05-device-detail.png",
+    "06-teacher-overview.png",
+    "07-teacher-bookings.png",
+    "08-mobile-login.png",
+    "09-home.png"
+  ]
+}

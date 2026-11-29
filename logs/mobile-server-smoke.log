@@ -1,0 +1,17 @@
+﻿
+Method Path          Status ContentType                     Bytes
+------ ----          ------ -----------                     -----
+GET    /login.html   200    text/html; charset=utf-8        1816 
+GET    /student.html 200    text/html; charset=utf-8        5388 
+GET    /teacher.html 200    text/html; charset=utf-8        7837 
+GET    /data.js      200    text/javascript; charset=utf-8  2605 
+GET    /             302                                    0    
+GET    /api/health   200    application/json; charset=utf-8 104  
+GET    /api/version  200    application/json; charset=utf-8 99   
+GET    /nope.html    404    text/html; charset=utf-8        206  
+POST   /login.html   405    text/plain; charset=utf-8       18   
+GET    /download     200    text/html; charset=utf-8        991  
+GET    /../server.js 404    text/html; charset=utf-8        206  
+
+
+
