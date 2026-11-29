@@ -268,7 +268,7 @@ CI runs the same command and a PR must be green to merge. Coverage has no hard g
 | API-11-2 | Permission | New student account | Open another student's repair photo | 403 |
 | API-11-3 | Permission | Only one administrator left | Demote them to student | 409, `LAST_ADMIN` |
 
-The full table lives in the repo's `test/` directory (API) and `测试用例-手机端.md` (95 mobile cases); all test documents, raw logs and screenshots are archived in the [test records repository](https://github.com/Lucas-JIN-cloud/LabFlow-Test-Records).
+The full table lives in the repo's `test/` directory (API) and [mobile test cases](mobile-test-cases.md) (95 cases); all test documents, raw logs and screenshots are archived in the [test records repository](https://github.com/Lucas-JIN-cloud/LabFlow-Test-Records).
 
 ### 4.3 Coverage matrix
 

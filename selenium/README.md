@@ -1,76 +1,71 @@
-# LabFlow 界面自动化测试（Selenium）
+# LabFlow UI Automation (Selenium)
 
-> 测试目标：**1.3 版**（`test-evidence\LabFlow-1.3`，含局域网部署改动：`HOST` 默认 `0.0.0.0`、启动横幅、`GET /api/net`）。
-> 换成别的目录：`-AppPath <路径>`。
+> Target: **LabFlow 1.4 (Dynamic LAN)**. Point the runner at another checkout with `-AppPath <path>`.
 
-## 为什么选 Selenium
+## Why Selenium
 
-课程要求使用自动化测试工具，项目是 Web 系统，机器上已有 Edge，Selenium 是最直接的选择：驱动由 Selenium Manager 按浏览器版本自动匹配，不用手工下 driver；用例写成 Python `unittest`，跑完直接得到“通过/失败/截图”三样东西，截图能直接贴进博客。
+The course requires a testing tool, the project is a web application, and Edge is already installed. Selenium's driver is matched to the browser version automatically by Selenium Manager, so nothing has to be downloaded by hand. Cases are written with Python `unittest`, which gives a pass/fail line per case plus screenshots that can go straight into the report.
 
-对比过但没选：Appium（需要真机或模拟器，本项目没有）、Katalon Studio（低代码 IDE，脚本评审和 diff 不友好）、TestComplete（商业授权）。
+Rejected alternatives: Appium (needs a real device or emulator; neither is available), Katalon Studio (low-code IDE, projects diff badly), TestComplete (commercial, desktop-oriented).
 
-## 三条命令
+## Three commands
 
 ```powershell
-cd labflow\selenium
+cd selenium
 
-# 1. 装依赖（只装到本目录 libs，不动系统环境）
+# 1. dependencies (into this folder only, nothing global)
 python -m pip install -r requirements.txt --target libs -i https://mirrors.cloud.tencent.com/pypi/simple
 
-# 2. 跑（自动在 3100 端口起服务、跑完自动停）
+# 2. run (starts LabFlow on port 3100, stops it afterwards)
 powershell -ExecutionPolicy Bypass -File .\run-selenium.ps1
 ```
 
-脚本默认用 **3100** 端口，不占用开发时的 3000，避免复用到旧版服务。
-端口被残留进程占用时会提示；加 `-KillStale` 可自动结束它。
+The runner uses port **3100** so it never collides with the development server on 3000. If the port is occupied by a leftover process, the script says so; add `-KillStale` to end it automatically.
 
-## 驱动（已内置，不用下载）
+## Driver
 
-`driver/msedgedriver.exe` 已经放好，版本 **158.0.4370.45**，和本机 Edge 完全一致（25 MB）。用例会优先用它，找不到才交给 Selenium Manager 自动下载。
+`driver/msedgedriver.exe` is pinned at **158.0.4370.45**, matching the local Edge (25 MB). The suite prefers the local file and only falls back to Selenium Manager when it is missing.
 
-Edge 自动升级后如果提示版本不匹配，执行一次：
+After an Edge auto-update the driver no longer matches; run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\download-driver.ps1
 ```
 
-脚本会读本机 Edge 版本 → 下载对应驱动 → 解压到 `driver/` → 打印版本号。
+It reads the local Edge version, downloads the matching driver, unpacks it into `driver/` and prints the version.
 
-> 建议把 `driver/` 加进 `.gitignore`，25 MB 的二进制不适合进课程仓库；队友第一次跑时用上面的脚本补一次即可。
+> Add `driver/` and `libs/` to `.gitignore`; 66 MB of binaries does not belong in a course repository.
 
-## 产出
+## Output
 
-| 文件 | 内容 |
+| File | Content |
 | --- | --- |
-| `report.json` | 总数 / 通过 / 失败 / 失败用例名 / 截图清单（浏览器起不来时含 `driver_error`） |
-| `shots/01-login.png` … `09-home.png` | 每条用例的界面截图 |
-| `smoke.log` | `/api/health`、`/api/net` 部署冒烟结果（不依赖浏览器） |
-| `run.stdout.log` / `run.stderr.log` | 完整输出，失败时看这里 |
-| `driver-error.txt` | 浏览器启动失败时的完整 traceback |
-| 控制台输出 | `unittest` 的逐条结果，可直接截图 |
+| `report.json` | total / passed / failed, failing case names, screenshot list (includes `driver_error` if the browser never started) |
+| `shots/01-login.png` … `09-home.png` | One screenshot per case |
+| `smoke.log` | `/api/health` and `/api/net` deployment smoke, no browser needed |
+| `run.stdout.log` / `run.stderr.log` | Full output; check here when something fails |
+| `driver-error.txt` | Full traceback when the browser fails to start |
 
-## 用例（9 条）
+## Cases (9)
 
-| # | 用例 | 断言 |
+| # | Case | Assertion |
 | ---: | --- | --- |
-| 1 | 登录页可打开 | 标题含 LabFlow；表单可见；默认身份=student |
-| 2 | 学生登录 | 跳转 `student.html`；顶栏显示姓名 |
-| 3 | 设备列表 | `.device-card` 数量 = 5 |
-| 4 | 搜索过滤 | 输入“示波”后只剩 1 张，且含“示波” |
-| 5 | 设备详情 | 详情页设备名非空、状态非空 |
-| 6 | 教师总览 | `#totalDevices` = 5 |
-| 7 | 预约审核表 | 表头 6 列 |
-| 8 | 移动端视口 | 390×844 下无横向滚动（`scrollWidth - innerWidth ≤ 1`） |
-| 9 | 首页 | 标题含 LabFlow / 福大 |
+| 1 | Login page opens | Title contains LabFlow; form visible; default role is student |
+| 2 | Student login | Redirects to `student.html`; name in the top bar |
+| 3 | Device list | Five device cards |
+| 4 | Search filter | Typing "示波" leaves exactly one card |
+| 5 | Device detail | Name and status are non-empty |
+| 6 | Teacher overview | Device total is 5 |
+| 7 | Review table | Six column headers |
+| 8 | Mobile viewport | No horizontal scroll at 390×844 |
+| 9 | Home page | Reachable, title correct |
 
-## 常见问题
+## Troubleshooting
 
-**驱动下载失败**：Selenium Manager 会从微软站点取 `msedgedriver`，公司网络或代理可能拦截。把 `SE_CACHE_PATH` 指到一个可写目录，或手动下载对应版本驱动并设置 `webdriver.edge.service.Service(executable_path=...)`。
+**Driver download fails.** Selenium Manager fetches `msedgedriver` from Microsoft; corporate or campus networks often block it. Use the pinned driver or point `SE_CACHE_PATH` at a writable folder.
 
-**Edge 版本不匹配**：驱动按 Edge 版本自动匹配，一般不用管；Edge 自动升级后首次运行会重新下载。
+**`tab crashed`.** Headless Edge can crash in restricted environments. The suite already avoids `set_window_size` at startup and passes `--no-sandbox` and friends; if it still crashes, run with `-Headed` to use a visible window.
 
-**找不到 Python**：脚本会依次找 `python` 命令、`LABFLOW_PYTHON` 环境变量、DeepSeek Harness 自带运行时。都没有就装一个 Python 3.10+。
+**Python not found.** The runner looks for `python` on PATH, then `LABFLOW_PYTHON`, then a bundled runtime. Install Python 3.10+ if none is found. The Microsoft Store `python.exe` stub does not work.
 
-**端口 3000 被占**：先关掉已开的 LabFlow 服务，或用 `-Base http://127.0.0.1:3001` 并手动改服务端口。
-
-**无头模式看不到界面**：这是故意的，CI 和截图都用无头；要肉眼看就把 `test_labflow_ui.py` 里 `--headless=new` 去掉。
+**Port 3000 or 3100 busy.** The runner fails with the PID; stop it or pass `-KillStale`.
